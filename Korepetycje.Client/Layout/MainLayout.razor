@@ -12,8 +12,8 @@
         @* Menu dla Korepetytora *@
     <AuthorizeView Roles="tutor">
         <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
-        <RadzenPanelMenuItem Text="Uczniowie" Icon="groups" />
         <RadzenPanelMenuItem Text="Rozliczenia" Icon="payments" />
+        <RadzenPanelMenuItem Text="Uczniowie" Icon="groups" />
         <RadzenPanelMenuItem Text="Czat" Icon="chat" />
         <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
         <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
@@ -32,11 +32,15 @@
         <RadzenPanelMenuItem Text="Płatności" Icon="receipt_long" />
         <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
     </AuthorizeView>
-        </RadzenPanelMenu>
-        <div class="rz-p-4">
+       
+        <div class="rz-p-4" style="position: absolute; bottom: 1rem; left: 1rem; z-index: 10;">
+            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" >
             <RadzenAppearanceToggle />
+            <RadzenPanelMenuItem Icon="logout"/>
+            
+            </RadzenStack>
         </div>
-
+        </RadzenPanelMenu>
     </RadzenSidebar>
     <RadzenBody MouseEnter=@(() => sidebarExpanded = false)>
         <div class="rz-p-12">
