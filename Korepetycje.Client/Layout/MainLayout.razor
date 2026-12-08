@@ -1,47 +1,76 @@
 ﻿@inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@using System.Security.Claims
 
 <RadzenLayout style="position: relative">
     <RadzenHeader style="box-shadow: none">
         <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0">
-            <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
-            <RadzenLabel  />
+            <AuthorizeView>
+                <Authorized>
+                    <RadzenSidebarToggle Click="@(() => sidebarExpanded = !sidebarExpanded)" />
+                    <RadzenLabel />
+                </Authorized>
+            </AuthorizeView>
+
+            <AuthorizeView>
+                <Authorized>
+                    <RadzenText TextStyle="TextStyle.Subtitle1" Style="margin: 0;">
+                        Witaj, <b>@GetFullName(context.User)</b>!
+                    </RadzenText>
+                </Authorized>
+                <NotAuthorized>
+                    <RadzenButton Text="Zaloguj się" Icon="login" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("/login"))" />
+                </NotAuthorized>
+            </AuthorizeView>
         </RadzenStack>
     </RadzenHeader>
-    <RadzenSidebar Responsive="true" @bind-Expanded="@sidebarExpanded" >
-        <RadzenPanelMenu style="border">
-        @* Menu dla Korepetytora *@
-    <AuthorizeView Roles="tutor">
-        <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
-        <RadzenPanelMenuItem Text="Rozliczenia" Icon="payments" />
-        <RadzenPanelMenuItem Text="Uczniowie" Icon="groups" />
-        <RadzenPanelMenuItem Text="Czat" Icon="chat" />
-        <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
-        <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
+
+    <AuthorizeView>
+        <Authorized>
+            <RadzenSidebar Responsive="true" @bind-Expanded="@sidebarExpanded">
+                <RadzenPanelMenu style="border: none;">
+                    @* Menu dla Korepetytora *@
+                    <AuthorizeView Roles="tutor" Context="tutorContext">
+                        <Authorized>
+                            <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
+                            <RadzenPanelMenuItem Text="Rozliczenia" Icon="payments" />
+                            <RadzenPanelMenuItem Text="Uczniowie" Icon="groups" />
+                            <RadzenPanelMenuItem Text="Czat" Icon="chat" />
+                            <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
+                            <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
+                        </Authorized>
+                    </AuthorizeView>
+
+                    @* Wspólne pozycje dla Rodzica i Dziecka *@
+                    <AuthorizeView Roles="parent, child" Context="familyContext">
+                        <Authorized>
+                            <RadzenPanelMenuItem Text="Pulpit" Icon="dashboard" />
+                            <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
+                            <RadzenPanelMenuItem Text="Czat" Icon="chat" />
+                            <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
+                        </Authorized>
+                    </AuthorizeView>
+
+                    @* Dodatkowe pozycje wyłącznie dla Rodzica *@
+                    <AuthorizeView Roles="parent" Context="parentContext">
+                        <Authorized>
+                            <RadzenPanelMenuItem Text="Płatności" Icon="receipt_long" />
+                            <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
+                        </Authorized>
+                    </AuthorizeView>
+                </RadzenPanelMenu>
+
+                <div class="rz-p-4" style="position: absolute; bottom: 1rem; left: 1rem; z-index: 10;">
+                    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                        <RadzenAppearanceToggle />
+                        <RadzenButton Icon="logout" Variant="Variant.Text" ButtonStyle="ButtonStyle.Light" Click="@Wyloguj"/>
+                    </RadzenStack>
+                </div>
+            </RadzenSidebar>
+        </Authorized>
     </AuthorizeView>
 
-    @* Wspólne pozycje dla Rodzica i Dziecka *@
-    <AuthorizeView Roles="parent, child">
-        <RadzenPanelMenuItem Text="Pulpit" Icon="dashboard" />
-        <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
-        <RadzenPanelMenuItem Text="Czat" Icon="chat" />
-        <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
-    </AuthorizeView>
-
-    @* Dodatkowe pozycje wyłącznie dla Rodzica *@
-    <AuthorizeView Roles="parent">
-        <RadzenPanelMenuItem Text="Płatności" Icon="receipt_long" />
-        <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
-    </AuthorizeView>
-       
-        <div class="rz-p-4" style="position: absolute; bottom: 1rem; left: 1rem; z-index: 10;">
-            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" >
-            <RadzenAppearanceToggle />
-            <RadzenPanelMenuItem Icon="logout"/>
-            
-            </RadzenStack>
-        </div>
-        </RadzenPanelMenu>
-    </RadzenSidebar>
     <RadzenBody MouseEnter=@(() => sidebarExpanded = false)>
         <div class="rz-p-12">
             @Body
@@ -51,4 +80,23 @@
 
 @code {
     bool sidebarExpanded = false;
+
+    private string GetFullName(ClaimsPrincipal user)
+    {
+        var firstName = user.FindFirst(ClaimTypes.GivenName)?.Value;
+        var lastName = user.FindFirst(ClaimTypes.Surname)?.Value;
+
+        if (!string.IsNullOrEmpty(firstName) || !string.IsNullOrEmpty(lastName))
+        {
+            return $"{firstName} {lastName}".Trim();
+        }
+
+        return user.Identity?.Name ?? "Użytkowniku";
+    }
+
+    private async Task Wyloguj()
+    {
+        var customAuth = (CustomAuthStateProvider)AuthStateProvider;
+        await customAuth.MarkUserAsLoggedOutAsync();
+    }
 }
