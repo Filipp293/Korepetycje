@@ -1,10 +1,63 @@
-﻿<RadzenTheme Theme="material-dark" />
+﻿@using System.Reflection
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.WebAssembly.Services
+@using Korepetycje.Client
+@inject LazyAssemblyLoader AssemblyLoader
+@inject AuthenticationStateProvider AuthStateProvider
+
+<RadzenTheme Theme="material-dark" />
 
 <CascadingAuthenticationState>
-    <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Router AppAssembly="@typeof(App).Assembly"
+            AdditionalAssemblies="@zaladowaneModuly"
+            OnNavigateAsync="@OnNavigateAsync"
+            NotFoundPage="typeof(Pages.NotFound)">
         <Found Context="routeData">
-            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+                <Authorizing>
+                    <p>Sprawdzanie uprawnień...</p>
+                </Authorizing>
+            </AuthorizeRouteView>
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />
         </Found>
+        <Navigating>
+            <p>Ładowanie modułu...</p>
+        </Navigating>
     </Router>
 </CascadingAuthenticationState>
+
+@code {
+    private List<Assembly> zaladowaneModuly = new();
+    private bool czyModulZaladowany = false;
+
+    private async Task OnNavigateAsync(NavigationContext args)
+    {
+        if (czyModulZaladowany)
+        {
+            return;
+        }
+
+        var stanAutoryzacji = await AuthStateProvider.GetAuthenticationStateAsync();
+        var uzytkownik = stanAutoryzacji.User;
+
+        if (uzytkownik.Identity?.IsAuthenticated != true)
+        {
+            return;
+        }
+        if (uzytkownik.IsInRole("tutor"))
+        {
+            var moduly = await AssemblyLoader.LoadAssembliesAsync(new[] { "Korepetycje.Module.Korepetytor.wasm" });
+            zaladowaneModuly.AddRange(moduly);
+            czyModulZaladowany = true;
+        }
+        else if (uzytkownik.IsInRole("parent"))
+        {
+            var moduly = await AssemblyLoader.LoadAssembliesAsync(new[] { "Korepetycje.Module.Rodzic.wasm" });
+            zaladowaneModuly.AddRange(moduly);
+            czyModulZaladowany = true;
+        }
+    }
+}

@@ -1,0 +1,13 @@
+﻿@page "/Settings"
+
+@attribute [Authorize(Roles = "tutor,parent")]
+@using Korepetycje.Module.Korepetytor
+@using Korepetycje.Module.Rodzic
+
+<AuthorizeView Roles="tutor">
+    <SettingsTutor />
+</AuthorizeView>
+
+<AuthorizeView Roles="parent">
+    <SettingsParent />
+</AuthorizeView>

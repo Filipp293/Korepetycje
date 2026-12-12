@@ -1,0 +1,16 @@
+﻿@page "/"
+@attribute [Authorize]
+@using Korepetycje.Module.Korepetytor
+@using Korepetycje.Module.Rodzic
+
+<AuthorizeView Roles="Korepetytor">
+    <PulpitKorepetytora />
+</AuthorizeView>
+
+<AuthorizeView Roles="Rodzic">
+    <PulpitRodzica />
+</AuthorizeView>
+
+<AuthorizeView Roles="Dziecko">
+    <p>Witaj! Wybierz zakładkę z menu.</p>
+</AuthorizeView>

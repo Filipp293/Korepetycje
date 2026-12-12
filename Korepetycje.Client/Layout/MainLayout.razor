@@ -19,9 +19,6 @@
                         Witaj, <b>@GetFullName(context.User)</b>!
                     </RadzenText>
                 </Authorized>
-                <NotAuthorized>
-                    <RadzenButton Text="Zaloguj się" Icon="login" ButtonStyle="ButtonStyle.Primary" Click="@(() => Navigation.NavigateTo("/login"))" />
-                </NotAuthorized>
             </AuthorizeView>
         </RadzenStack>
     </RadzenHeader>
@@ -33,7 +30,7 @@
                     @* Menu dla Korepetytora *@
                     <AuthorizeView Roles="tutor" Context="tutorContext">
                         <Authorized>
-                            <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
+                            <RadzenPanelMenuItem Text="Kalendarz" Path="/Kalendarz" Icon="calendar_month" />
                             <RadzenPanelMenuItem Text="Rozliczenia" Icon="payments" />
                             <RadzenPanelMenuItem Text="Uczniowie" Icon="groups" />
                             <RadzenPanelMenuItem Text="Czat" Icon="chat" />
@@ -46,7 +43,7 @@
                     <AuthorizeView Roles="parent, child" Context="familyContext">
                         <Authorized>
                             <RadzenPanelMenuItem Text="Pulpit" Icon="dashboard" />
-                            <RadzenPanelMenuItem Text="Kalendarz" Icon="calendar_month" />
+                            <RadzenPanelMenuItem Text="Kalendarz" Path="/Kalendarz" Icon="calendar_month" />
                             <RadzenPanelMenuItem Text="Czat" Icon="chat" />
                             <RadzenPanelMenuItem Text="Powiadomienia" Icon="notifications" />
                         </Authorized>
@@ -56,7 +53,7 @@
                     <AuthorizeView Roles="parent" Context="parentContext">
                         <Authorized>
                             <RadzenPanelMenuItem Text="Płatności" Icon="receipt_long" />
-                            <RadzenPanelMenuItem Text="Ustawienia" Icon="settings" />
+                            <RadzenPanelMenuItem Text="Ustawienia" Path="/Settings" Icon="settings" />
                         </Authorized>
                     </AuthorizeView>
                 </RadzenPanelMenu>
@@ -72,7 +69,7 @@
     </AuthorizeView>
 
     <RadzenBody MouseEnter=@(() => sidebarExpanded = false)>
-        <div class="rz-p-12">
+        <div class="rz-p-2">
             @Body
         </div>
     </RadzenBody>
@@ -98,5 +95,6 @@
     {
         var customAuth = (CustomAuthStateProvider)AuthStateProvider;
         await customAuth.MarkUserAsLoggedOutAsync();
+        Navigation.NavigateTo("/login");
     }
 }

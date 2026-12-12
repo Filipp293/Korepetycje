@@ -1,17 +1,25 @@
-<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.13" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.13" PrivateAssets="all" />
-    <PackageReference Include="Radzen.Blazor" Version="13.0.0" />
-  </ItemGroup>
+	<ItemGroup>
+		<BlazorWebAssemblyLazyLoad Include="Korepetycje.Module.Korepetytor.wasm" />
+		<BlazorWebAssemblyLazyLoad Include="Korepetycje.Module.Rodzic.wasm" />
+		<None Include="wwwroot\sample-data\CodeImage.png" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.13" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.13" PrivateAssets="all" />
+		<PackageReference Include="Radzen.Blazor" Version="13.7.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\Korepetycje.Module.Korepetytor\Korepetycje.Module.Korepetytor.csproj" />
+	  <ProjectReference Include="..\Korepetycje.Module.Rodzic\Korepetycje.Module.Rodzic.csproj" />
+	</ItemGroup>
 
 </Project>

@@ -3,17 +3,18 @@
 @inject TooltipService tooltipService
 
 <RadzenStack Gap="2.5rem" AlignItems="AlignItems.Center">
-    <RadzenText TextStyle="TextStyle.DisplayH4" style="color: var(--rz-link-hover-color)" TextAlign="TextAlign.Center">Podaj kod otrzymany od korepetytora <RadzenIcon Icon="info" Style="font-size: 1rem"
+    <RadzenImage Path="sample-data\CodeImage.png" Style="width: 14rem;" AlternateText="url imag" />
+    <RadzenText TextStyle="TextStyle.DisplayH6" style="color: var(--rz-link-hover-color)" TextAlign="TextAlign.Center">Podaj kod otrzymany od korepetytora <RadzenIcon Icon="info" Style="font-size: 1rem"
                                                         MouseEnter="@(args => ShowTooltip(args) )"
                                                         MouseLeave="@(args => tooltipService.Close())" />
     </RadzenText>
     
     <RadzenTemplateForm TItem="InviteModel" Data="@inviteModel" Submit="@PrzypisywanieUczniaDoKorepetytora">
-       <RadzenStack Gap="1rem" AlignItems="AlignItems.Center">
+       <RadzenStack Gap="1.5rem" AlignItems="AlignItems.Center">
             <RadzenStack Gap="0.25rem">
-        <RadzenFormField Text="Kod" Variant="Variant.Outlined">
-            <RadzenTextBox @bind-Value="inviteModel.KodZaproszenia" Name="Kod" />
-        </RadzenFormField>
+    
+                <RadzenSecurityCode @bind-Value="inviteModel.KodZaproszenia" Name="Kod" Count="6" Gap="0.5rem" Style="max-width: 21rem; height: 3rem ;border: none !important; outline: none !important;" />
+        
         <RadzenRequiredValidator Component="Kod" Text="Kod jest wymagany aby przejsc dalej" Popup="true" Style="position:relative; width:fit-content" />
         </RadzenStack>
         <RadzenButton ButtonType="ButtonType.Submit">Dalej</RadzenButton>

@@ -1,0 +1,66 @@
+﻿@using Radzen
+@using Radzen.Blazor
+
+<RadzenScheduler TItem="LekcjaKalendarz"
+                 Data="@lekcje"
+                 StartProperty="Start"
+                 EndProperty="Koniec"
+                 TextProperty="Tytul"
+                 SelectedIndex="1"
+                 SlotSelect="@OnSlotSelect"
+                 AppointmentSelect="@OnAppointmentSelect"
+                 style="height: 700px;">
+    <RadzenDayView Text="Dzień" />
+    <RadzenWeekView Text="Tydzień" />
+    <RadzenMonthView Text="Miesiąc" />
+</RadzenScheduler>
+
+@code {
+    public class LekcjaKalendarz
+    {
+        public DateTime Start { get; set; }
+        public DateTime Koniec { get; set; }
+        public string Tytul { get; set; } = string.Empty;
+    }
+
+    private List<LekcjaKalendarz> lekcje = new();
+
+    protected override void OnInitialized()
+    {
+        var dzisiaj = DateTime.Today;
+
+        lekcje = new List<LekcjaKalendarz>
+        {
+            new()
+            {
+                Start = dzisiaj.AddHours(15),
+                Koniec = dzisiaj.AddHours(16),
+                Tytul = "Matematyka – Janek (8 klasa)"
+            },
+            new()
+            {
+                Start = dzisiaj.AddDays(1).AddHours(17),
+                Koniec = dzisiaj.AddDays(1).AddHours(18).AddMinutes(30),
+                Tytul = "Matura rozszerzona – Anna"
+            },
+            new()
+            {
+                Start = dzisiaj.AddDays(2).AddHours(16),
+                Koniec = dzisiaj.AddDays(2).AddHours(17),
+                Tytul = "Fizyka – Piotr"
+            }
+        };
+    }
+
+    private void OnSlotSelect(SchedulerSlotSelectEventArgs args)
+    {
+        // Kliknięcie pustego okienka w kalendarzu (np. dodawanie nowej lekcji)
+        Console.WriteLine($"Wybrano wolny termin: {args.Start} - {args.End}");
+    }
+
+    private void OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<LekcjaKalendarz> args)
+    {
+        // Kliknięcie istniejącej lekcji (np. podgląd szczegółów lub odwołanie)
+        Console.WriteLine($"Kliknięto lekcję: {args.Data.Tytul}");
+    }
+}

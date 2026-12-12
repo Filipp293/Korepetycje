@@ -1,0 +1,12 @@
+﻿@page "/kalendarz"
+@attribute [Authorize(Roles = "tutor,parent")]
+@using Korepetycje.Module.Korepetytor
+@using Korepetycje.Module.Rodzic
+
+<AuthorizeView Roles="tutor">
+    <KalendarzKorepetytora />
+</AuthorizeView>
+
+<AuthorizeView Roles="parent">
+    <KalendarzRodzica />
+</AuthorizeView>

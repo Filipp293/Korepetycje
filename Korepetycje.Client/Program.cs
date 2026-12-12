@@ -16,6 +16,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddRadzenComponents();
 
 // Dodanie HttpClient z ustawionym BaseAddress w przyszłości do poprawy
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7240/") });
+builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7240/login") });
 
 await builder.Build().RunAsync();
