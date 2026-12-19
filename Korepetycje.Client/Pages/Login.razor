@@ -25,6 +25,7 @@
                     <RadzenEmailValidator Component="Email" Text="Podaj poprawny adres e-mail" Popup="true" Style="position:relative; width:fit-content " />
                     <RadzenRequiredValidator Component="Email" Text="E-mail jest wymagan" Popup="true" Style="position:relative; width:fit-content " />
                 </RadzenStack>
+                
                 <RadzenStack Gap="0.25rem">
                     <RadzenFormField Text="Hasło" Variant="Variant.Outlined">
                         <RadzenPassword @bind-Value="loginModel.Password" Name="Password" />
@@ -32,7 +33,11 @@
                     <RadzenRequiredValidator Component="Password" Text="Hasło jest wymagane" Popup="true" Style="position:relative; width:fit-content " />
                 </RadzenStack>
                 <RadzenButton ButtonType="ButtonType.Submit" Disabled="@isLoading" Text="Zaloguj się" Style="width: 100%; margin-top: 0.5rem;" />
-            </RadzenStack>
+                @if (ChangePasswordFlag == true)
+                {
+                    <RadzenLink Text="Zmień hasło" Path="/ChangePasswordEmail" Style="text-align:center" />
+                }
+            </RadzenStack>      
         </RadzenTemplateForm>
     }
     else
@@ -110,12 +115,14 @@
     @code {
     private RadzenTemplateForm<RegisterModel> form;
     private string mode = "login";
+    bool ChangePasswordFlag = false;
     private LoginModel loginModel = new();
     private RegisterModel registerModel = new();
     private int step = 1;
+    int failedLoginAttempt = 0;
     // Flaga wskazująca, czy trwa proces logowania lub rejestracji służąca do wyłączenia przycisków podczas oczekiwania na odpowiedź z serwera
     private bool isLoading = false;
-    
+
     private void Dalej()
     {
 
@@ -124,7 +131,7 @@
             step++;
         }
 
-             
+
     }
     private void Cofinj()
     {
@@ -138,7 +145,7 @@
         try
         {
             var response = await Http.PostAsJsonAsync("api/auth/login", loginModel);
-
+            
             if (response.IsSuccessStatusCode)
             {
                 var authData = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
@@ -167,7 +174,7 @@
                 // Logowanie nie powiodło się, wyświetlenie powiadomienia z komunikatem o błędzie
                 var errorResult = await response.Content.ReadFromJsonAsync<ErrorResponseDto>();
                 string message = errorResult?.Message ?? "Nieprawidłowy e-mail lub hasło.";
-
+                failedLoginAttempt++;
                 notificationService.Notify(new NotificationMessage
                 {
                     Severity = NotificationSeverity.Error,
@@ -175,6 +182,11 @@
                     Detail = message,
                     Duration = 4000
                 });
+                if (failedLoginAttempt > 2)
+                {
+
+                    ChangePasswordFlag = true;
+                }
             }
         }
         catch (Exception ex) // Obsługa wyjątków, np. brak połączenia z serwerem
