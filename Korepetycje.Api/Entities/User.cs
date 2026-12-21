@@ -28,6 +28,9 @@ public class User
     [BsonElement("emailVerified")]
     public bool EmailVerified { get; set; }
 
-    [BsonElement("phone")]
-    public string? Phone { get; set; }
+    [BsonElement("inviteCode")]
+    public string? InviteCode { get; set; }
+
+    [BsonElement("tutorId")]
+    public string? TutorId { get; set; }
 }

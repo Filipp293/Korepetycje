@@ -145,7 +145,7 @@
         try
         {
             var response = await Http.PostAsJsonAsync("api/auth/login", loginModel);
-            
+
             if (response.IsSuccessStatusCode)
             {
                 var authData = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
@@ -162,27 +162,34 @@
                 await Task.Delay(500);
                 if (authData != null && authData.EmailVerified)
                 {
-                    Navigation.NavigateTo("/");
+                    Navigation.NavigateTo("/", forceLoad: true);
                 }
                 else
                 {
-                    Navigation.NavigateTo("/ConfirmEmail");
+                    notificationService.Notify(new NotificationMessage
+                    {
+                        Severity = NotificationSeverity.Warning,
+                        Summary = "Wymagane potwierdzenie",
+                        Detail = "Potwierdź swój adres e-mail, klikając w link wysłany na skrzynkę.",
+                        Duration = 5000
+                    });
                 }
             }
             else
             {
+                failedLoginAttempt++;
                 // Logowanie nie powiodło się, wyświetlenie powiadomienia z komunikatem o błędzie
                 var errorResult = await response.Content.ReadFromJsonAsync<ErrorResponseDto>();
                 string message = errorResult?.Message ?? "Nieprawidłowy e-mail lub hasło.";
-                failedLoginAttempt++;
+
                 notificationService.Notify(new NotificationMessage
                 {
                     Severity = NotificationSeverity.Error,
                     Summary = "Błąd logowania",
                     Detail = message,
-                    Duration = 4000
+                    Duration = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? 6000 : 4000
                 });
-                if (failedLoginAttempt > 2)
+                if (failedLoginAttempt >= 2)
                 {
 
                     ChangePasswordFlag = true;
@@ -221,7 +228,7 @@
                 {
                     Severity = NotificationSeverity.Success,
                     Summary = "Sukces",
-                    Detail = "Konto zostało utworzone! Możesz się teraz zalogować.",
+                    Detail = "Konto zostało utworzone! Sprawdź swoją skrzynkę e-mail i kliknij link aktywacyjny, aby się zalogować.",
                     Duration = 4000
                 });
 

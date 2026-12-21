@@ -12,6 +12,11 @@ public class LoginAttemptState
     public DateTime? LockoutEndUtc { get; set; }
     public int LockoutStage { get; set; } // 0 = brak, 1 = 5 min, 2 = 20 min, 3 = 60 min
 }
+public class AssignInviteCodeRequestDto
+{
+    public string ParentId { get; set; } = string.Empty;
+    public string InviteCode { get; set; } = string.Empty;
+}
 
 [ApiController]
 [Route("api/[controller]")]
@@ -116,5 +121,72 @@ public class AuthController : ControllerBase
         }
 
         return Ok(new { message = result.Message });
+    }
+
+    [HttpPost("forgot-password")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            return BadRequest(new { message = "Adres e-mail jest wymagany." });
+        }
+
+        var result = await _authService.RequestPasswordResetAsync(request.Email);
+        return Ok(new { message = result.Message });
+    }
+
+    [HttpPost("reset-password")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Token) || string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            return BadRequest(new { message = "Token oraz nowe hasło są wymagane." });
+        }
+
+        var result = await _authService.ResetPasswordAsync(request.Token, request.NewPassword);
+        if (!result.Success)
+        {
+            return BadRequest(new { message = result.Message });
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.Email))
+        {
+            string clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            string normalizedEmail = result.Email.Trim().ToLowerInvariant();
+            string cacheKey = $"lockout_{clientIp}_{normalizedEmail}";
+
+            _cache.Remove(cacheKey);
+        }
+
+        return Ok(new { message = result.Message });
+    }
+
+    [HttpPost("assign-tutor")]
+    public async Task<IActionResult> AssignTutor([FromBody] AssignInviteCodeRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ParentId) || string.IsNullOrWhiteSpace(request.InviteCode))
+        {
+            return BadRequest(new { message = "Kod zaproszenia jest wymagany." });
+        }
+
+        var result = await _authService.AssignTutorByInviteCodeAsync(request.ParentId, request.InviteCode);
+        if (!result.Success)
+        {
+            return BadRequest(new { message = result.Message });
+        }
+
+        return Ok(new { message = result.Message, tutorId = result.TutorId });
+    }
+
+    [HttpGet("parent-tutor/{parentId}")]
+    public async Task<IActionResult> GetAssignedTutor(string parentId)
+    {
+        var result = await _authService.GetAssignedTutorAsync(parentId);
+        return Ok(new
+        {
+            hasTutor = result.HasTutor,
+            tutorId = result.TutorId,
+            tutorName = result.TutorName
+        });
     }
 }

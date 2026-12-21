@@ -52,6 +52,7 @@
                     @* Dodatkowe pozycje wyłącznie dla Rodzica *@
                     <AuthorizeView Roles="parent" Context="parentContext">
                         <Authorized>
+                            <RadzenPanelMenuItem Text="Przypisanie do korepetytora" Path="/InviteCode" Icon="person_add" />
                             <RadzenPanelMenuItem Text="Płatności" Icon="receipt_long" />
                             <RadzenPanelMenuItem Text="Ustawienia" Path="/Settings" Icon="settings" />
                         </Authorized>

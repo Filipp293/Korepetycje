@@ -46,7 +46,8 @@ public class MongoAuthService : IAuthService
             FirstName = request.Name,
             LastName = request.LastName,
             Role = role,
-            EmailVerified = false
+            EmailVerified = false,
+            InviteCode = role == "tutor" ? await GenerateUniqueInviteCodeAsync() : null
         };
 
         // Zapis w bazie danych MongoDB
@@ -85,6 +86,21 @@ public class MongoAuthService : IAuthService
         };
 
         return (true, "Rejestracja przebiegła pomyślnie. Sprawdź e-mail w celu aktywacji konta.", response);
+    }
+
+    // Implementacja metody generowania kodu dla korepetytora
+    private async Task<string> GenerateUniqueInviteCodeAsync()
+    {
+        string code;
+        bool exists;
+        do
+        {
+            code = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            exists = await _users.Find(u => u.InviteCode == code).AnyAsync();
+        }
+        while (exists);
+
+        return code;
     }
 
     // Implementacja metody logowania użytkownika
@@ -168,5 +184,92 @@ public class MongoAuthService : IAuthService
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token));
         return Convert.ToHexString(bytes);
+    }
+
+    public async Task<(bool Success, string Message)> RequestPasswordResetAsync(string email)
+    {
+        string normalizedEmail = email.Trim().ToLowerInvariant();
+        var user = await _users.Find(u => u.Email.ToLower() == normalizedEmail).FirstOrDefaultAsync();
+
+        if (user == null)
+        {
+            return (true, "Jeśli konto o podanym adresie e-mail istnieje, wysłaliśmy link do zmiany hasła.");
+        }
+
+        string token = Guid.NewGuid().ToString("N");
+
+        var update = Builders<User>.Update
+            .Set("ResetPasswordToken", token)
+            .Set("ResetPasswordTokenExpiry", DateTime.UtcNow.AddMinutes(30));
+
+        await _users.UpdateOneAsync(u => u.Id == user.Id, update);
+
+        string resetLink = $"https://localhost:7164/ChangePassword?token={token}";
+        await _emailService.SendPasswordResetEmailAsync(user.Email, resetLink);
+
+        return (true, "Jeśli konto o podanym adresie e-mail istnieje, wysłaliśmy link do zmiany hasła.");
+    }
+
+    public async Task<(bool Success, string Message, string? Email)> ResetPasswordAsync(string token, string newPassword)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return (false, "Brak tokenu resetowania hasła.", null);
+        }
+
+        FilterDefinition<User> filter = Builders<User>.Filter.And(
+            Builders<User>.Filter.Eq("ResetPasswordToken", token),
+            Builders<User>.Filter.Gt("ResetPasswordTokenExpiry", DateTime.UtcNow)
+        );
+
+        User user = await _users.Find(filter).FirstOrDefaultAsync();
+        if (user == null)
+        {
+            return (false, "Link do zmiany hasła jest nieprawidłowy lub wygasł.", null);
+        }
+
+        string newPasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
+
+        UpdateDefinition<User> update = Builders<User>.Update
+            .Set(u => u.PasswordHash, newPasswordHash)
+            .Unset("ResetPasswordToken")
+            .Unset("ResetPasswordTokenExpiry");
+
+        await _users.UpdateOneAsync(u => u.Id == user.Id, update);
+
+        return (true, "Hasło zostało pomyślnie zmienione. Możesz się teraz zalogować.", user.Email);
+    }
+
+    public async Task<(bool Success, string Message, string? TutorId)> AssignTutorByInviteCodeAsync(string parentId, string inviteCode)
+    {
+        string cleanCode = inviteCode.Trim();
+
+        User tutor = await _users.Find(u => u.Role == "tutor" && u.InviteCode == cleanCode).FirstOrDefaultAsync();
+        if (tutor == null)
+        {
+            return (false, "Nie znaleziono korepetytora o podanym kodzie.", null);
+        }
+
+        UpdateDefinition<User> update = Builders<User>.Update.Set(u => u.TutorId, tutor.Id);
+        await _users.UpdateOneAsync(u => u.Id == parentId, update);
+
+        return (true, $"Połączono z korepetytorem: {tutor.FirstName} {tutor.LastName}.", tutor.Id);
+    }
+
+    public async Task<(bool HasTutor, string? TutorId, string? TutorName)> GetAssignedTutorAsync(string parentId)
+    {
+        User parent = await _users.Find(u => u.Id == parentId).FirstOrDefaultAsync();
+        if (parent == null || string.IsNullOrWhiteSpace(parent.TutorId))
+        {
+            return (false, null, null);
+        }
+
+        User tutor = await _users.Find(u => u.Id == parent.TutorId).FirstOrDefaultAsync();
+        if (tutor == null)
+        {
+            return (false, null, null);
+        }
+
+        return (true, tutor.Id, $"{tutor.FirstName} {tutor.LastName}");
     }
 }

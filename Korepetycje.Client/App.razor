@@ -15,7 +15,14 @@
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
                 <NotAuthorized>
-                    <RedirectToLogin />
+                    @if (context.User.Identity?.IsAuthenticated != true)
+                    {
+                        <RedirectToLogin />
+                    }
+                    else
+                    {
+                        <p>Nie masz uprawnień do wyświetlenia tej strony.</p>
+                    }
                 </NotAuthorized>
                 <Authorizing>
                     <p>Sprawdzanie uprawnień...</p>

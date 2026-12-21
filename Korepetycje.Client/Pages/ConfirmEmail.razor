@@ -4,26 +4,29 @@
 @inject NavigationManager Navigation
 @inject NotificationService NotificationService
 
-<RadzenStack Gap="2.5rem" AlignItems="AlignItems.Center">
-    <h2 style="text-align: center">Weryfikacja adresu E-mail</h2>
+@if (!string.IsNullOrWhiteSpace(Token))
+{
+    <RadzenStack Gap="2.5rem" AlignItems="AlignItems.Center">
+        <h2 style="text-align: center">Weryfikacja adresu E-mail</h2>
     
-    @if (isChecking)
-    {
-        <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
-        <RadzenText TextStyle="TextStyle.Body1">Trwa sprawdzanie tokenu...</RadzenText>
-    }
-    else if (ZwerifikownyAdres)
-    {
-        <RadzenIcon Icon="check_circle" IconStyle="IconStyle.Success" style="transform: scale(3)"></RadzenIcon>
-        <RadzenText TextStyle="TextStyle.H6" Style="color: var(--rz-success);">Adres E-mail został pomyślnie potwierdzony!</RadzenText>
-        <RadzenButton ButtonType="ButtonType.Button" Click="@PrzejdzDoLogowania">Przejdź do logowania</RadzenButton>
-    }
-    else
-    {
-        <RadzenIcon Icon="mark_email_unread" IconStyle="IconStyle.Danger" style="transform: scale(3)"></RadzenIcon>
-        <RadzenButton ButtonType="ButtonType.Button" Click="@SprawdznieAdresuEmail">Sprawdź ponownie</RadzenButton>
-    }
-</RadzenStack>
+        @if (isChecking)
+        {
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+            <RadzenText TextStyle="TextStyle.Body1">Trwa sprawdzanie tokenu...</RadzenText>
+        }
+        else if (ZwerifikownyAdres)
+        {
+            <RadzenIcon Icon="check_circle" IconStyle="IconStyle.Success" style="transform: scale(3)"></RadzenIcon>
+            <RadzenText TextStyle="TextStyle.H6" Style="color: var(--rz-success);">Adres E-mail został pomyślnie potwierdzony!</RadzenText>
+            <RadzenButton ButtonType="ButtonType.Button" Click="@PrzejdzDoLogowania">Przejdź do logowania</RadzenButton>
+        }
+        else
+        {
+            <RadzenIcon Icon="mark_email_unread" IconStyle="IconStyle.Danger" style="transform: scale(3)"></RadzenIcon>
+            <RadzenButton ButtonType="ButtonType.Button" Click="@SprawdznieAdresuEmail">Sprawdź ponownie</RadzenButton>
+        }
+    </RadzenStack>
+}
 
 @code {
     [SupplyParameterFromQuery]
@@ -32,8 +35,15 @@
     private bool ZwerifikownyAdres = false;
     private bool isChecking = true;
 
+
     protected override async Task OnInitializedAsync()
     {
+        if (string.IsNullOrWhiteSpace(Token))
+        {
+            Navigation.NavigateTo("/login", replace: true);
+            return;
+        }
+
         // Automatycznie sprawdzamy token zaraz po wejściu na stronę z maila
         await SprawdznieAdresuEmail();
     }

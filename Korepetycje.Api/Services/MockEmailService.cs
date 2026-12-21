@@ -19,5 +19,14 @@
 
             return Task.CompletedTask;
         }
+
+        public Task SendPasswordResetEmailAsync(string toEmail, string resetLink)
+        {
+            Console.WriteLine("=================================================");
+            Console.WriteLine($"[MOCK EMAIL] Reset hasła dla: {toEmail}");
+            Console.WriteLine($"Link do zmiany hasła: {resetLink}");
+            Console.WriteLine("=================================================");
+            return Task.CompletedTask;
+        }
     }
 }

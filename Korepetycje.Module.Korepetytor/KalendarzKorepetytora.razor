@@ -1,5 +1,8 @@
 ﻿@using Radzen
 @using Radzen.Blazor
+@using Microsoft.AspNetCore.Authorization
+@page "/Kalendarz"
+@attribute [Authorize(Roles = "tutor")]
 
 <RadzenScheduler TItem="LekcjaKalendarz"
                  Data="@lekcje"

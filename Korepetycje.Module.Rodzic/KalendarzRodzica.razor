@@ -1,0 +1,94 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@page "/Kalendarz"
+@attribute [Authorize(Roles = "parent")]
+@using System.Security.Claims
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Authorization
+@using Radzen
+@using Radzen.Blazor
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+@if (isLoading)
+{
+    <p>Ładowanie kalendarza...</p>
+}
+else if (!hasTutor)
+{
+    <RadzenStack AlignItems="AlignItems.Center" Gap="1rem" Style="margin-top: 3rem;">
+        <RadzenIcon Icon="event_busy" Style="font-size: 4rem; color: var(--rz-text-disabled-color);" />
+        <RadzenText TextStyle="TextStyle.H5">Nie jesteś jeszcze przypisany do żadnego korepetytora</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body1">Wpisz 6-cyfrowy kod zaproszenia, aby zobaczyć wspólny kalendarz.</RadzenText>
+        <RadzenButton Text="Wpisz kod zaproszenia" Icon="person_add" Click="@(() => Navigation.NavigateTo("/InviteCode"))" />
+    </RadzenStack>
+}
+else
+{
+    <RadzenStack Gap="1rem">
+        <RadzenAlert AlertStyle="AlertStyle.Success" ShowIcon="true" AllowClose="false">
+            Połączono z kalendarzem korepetytora: <strong>@tutorName</strong>
+        </RadzenAlert>
+
+        <RadzenScheduler TItem="LekcjaKalendarz"
+                         Data="@lekcje"
+                         StartProperty="Start"
+                         EndProperty="Koniec"
+                         TextProperty="Tytul"
+                         SelectedIndex="1"
+                         style="height: 700px;">
+            <RadzenDayView Text="Dzień" />
+            <RadzenWeekView Text="Tydzień" />
+            <RadzenMonthView Text="Miesiąc" />
+        </RadzenScheduler>
+    </RadzenStack>
+}
+
+@code {
+    private bool isLoading = true;
+    private bool hasTutor = false;
+    private string tutorName = string.Empty;
+    private List<LekcjaKalendarz> lekcje = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            AuthenticationState authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string parentId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(parentId))
+            {
+                AssignedTutorDto? result = await Http.GetFromJsonAsync<AssignedTutorDto>($"api/auth/parent-tutor/{parentId}");
+
+                if (result != null && result.HasTutor)
+                {
+                    hasTutor = true;
+                    tutorName = result.TutorName ?? string.Empty;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Błąd pobierania kalendarza rodzica: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private class AssignedTutorDto
+    {
+        public bool HasTutor { get; set; }
+        public string? TutorId { get; set; }
+        public string? TutorName { get; set; }
+    }
+
+    public class LekcjaKalendarz
+    {
+        public DateTime Start { get; set; }
+        public DateTime Koniec { get; set; }
+        public string Tytul { get; set; } = string.Empty;
+    }
+}

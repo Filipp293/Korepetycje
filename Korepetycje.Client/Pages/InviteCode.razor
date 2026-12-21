@@ -1,49 +1,140 @@
 ﻿@page "/InviteCode"
 @layout AuthLayout
+@using System.Security.Claims
 @inject TooltipService tooltipService
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject NotificationService NotificationService
+@inject AuthenticationStateProvider AuthStateProvider
 
 <RadzenStack Gap="2.5rem" AlignItems="AlignItems.Center">
-    <RadzenImage Path="sample-data\CodeImage.png" Style="width: 14rem;" AlternateText="url imag" />
-    <RadzenText TextStyle="TextStyle.DisplayH6" style="color: var(--rz-link-hover-color)" TextAlign="TextAlign.Center">Podaj kod otrzymany od korepetytora <RadzenIcon Icon="info" Style="font-size: 1rem"
-                                                        MouseEnter="@(args => ShowTooltip(args) )"
-                                                        MouseLeave="@(args => tooltipService.Close())" />
-    </RadzenText>
-    
-    <RadzenTemplateForm TItem="InviteModel" Data="@inviteModel" Submit="@PrzypisywanieUczniaDoKorepetytora">
-       <RadzenStack Gap="1.5rem" AlignItems="AlignItems.Center">
-            <RadzenStack Gap="0.25rem">
-    
-                <RadzenSecurityCode @bind-Value="inviteModel.KodZaproszenia" Name="Kod" Count="6" Gap="0.5rem" Style="max-width: 21rem; height: 3rem ;border: none !important; outline: none !important;" />
-        
-        <RadzenRequiredValidator Component="Kod" Text="Kod jest wymagany aby przejsc dalej" Popup="true" Style="position:relative; width:fit-content" />
-        </RadzenStack>
-        <RadzenButton ButtonType="ButtonType.Submit">Dalej</RadzenButton>
-        </RadzenStack>
-    </RadzenTemplateForm>
+    @if (!isAssigned)
+    {
+        <RadzenImage Path="sample-data\CodeImage.png" Style="width: 14rem;" AlternateText="url imag" />
+        <RadzenText TextStyle="TextStyle.DisplayH6" style="color: var(--rz-link-hover-color)" TextAlign="TextAlign.Center">
+            Podaj kod otrzymany od korepetytora
+            <RadzenIcon Icon="info" Style="font-size: 1rem"
+                        MouseEnter="@(args => ShowTooltip(args))"
+                        MouseLeave="@(args => tooltipService.Close())" />
+        </RadzenText>
+
+        <RadzenTemplateForm TItem="InviteModel" Data="@inviteModel" Submit="@PrzypisywanieUczniaDoKorepetytora">
+            <RadzenStack Gap="1.5rem" AlignItems="AlignItems.Center">
+                <RadzenStack Gap="0.25rem">
+                    <RadzenSecurityCode @bind-Value="inviteModel.KodZaproszenia" Name="Kod" Count="6" Gap="0.5rem"
+                                        Style="max-width: 21rem; height: 3rem; border: none !important; outline: none !important;" />
+                    <RadzenRequiredValidator Component="Kod" Text="Kod jest wymagany aby przejść dalej" Popup="true"
+                                             Style="position:relative; width:fit-content" />
+                </RadzenStack>
+                <RadzenButton ButtonType="ButtonType.Submit" Disabled="@isLoading" Text="Dalej" />
+            </RadzenStack>
+        </RadzenTemplateForm>
+    }
+    else
+    {
+        <RadzenIcon Icon="check_circle" Style="font-size: 5rem; color: var(--rz-success);" />
+        <RadzenText TextStyle="TextStyle.H4" TextAlign="TextAlign.Center">
+            Konto połączone!
+        </RadzenText>
+        <RadzenText TextStyle="TextStyle.Body1" TextAlign="TextAlign.Center">
+            @successMessage
+        </RadzenText>
+        <RadzenButton Text="Przejdź do panelu" Icon="arrow_forward"
+                      Click="@(() => Navigation.NavigateTo("/"))"
+                      Style="margin-top: 0.5rem;" />
+    }
 </RadzenStack>
 
 @code {
     private string Opis = "Wymagany, unikalny kod zaproszenia otrzymywany od korepetytora, który łączy Twoje konto z właściwym korepetytorem i odblokowuje wspólny kalendarz, lekcje, czat oraz rozliczenia";
+    private InviteModel inviteModel = new();
+    private bool isLoading = false;
+    private bool isAssigned = false;
+    private string successMessage = string.Empty;
+
     void ShowTooltip(ElementReference elementReference, TooltipOptions? options = null)
     {
-        var opcje = options ?? new TooltipOptions
-        {
-            Duration = null
-            
-        };
+        TooltipOptions opcje = options ?? new TooltipOptions { Duration = null };
         opcje.Style = "background-color: var(--rz-text-h4-color); color: var(--rz-base);";
         tooltipService.Open(elementReference, Opis, opcje);
     }
-    
-    private InviteModel inviteModel = new();
 
-    private void PrzypisywanieUczniaDoKorepetytora()
+    private async Task PrzypisywanieUczniaDoKorepetytora()
     {
-        
+        isLoading = true;
+        try
+        {
+            AuthenticationState authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            string parentId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(parentId))
+            {
+                Navigation.NavigateTo("/login");
+                return;
+            }
+
+            HttpResponseMessage response = await Http.PostAsJsonAsync("api/auth/assign-tutor", new
+            {
+                ParentId = parentId,
+                InviteCode = inviteModel.KodZaproszenia
+            });
+
+            if (response.IsSuccessStatusCode)
+            {
+                AssignResponseDto? result = await response.Content.ReadFromJsonAsync<AssignResponseDto>();
+                successMessage = result?.Message ?? "Pomyślnie przypisano do korepetytora!";
+                isAssigned = true;
+
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Success,
+                    Summary = "Połączono",
+                    Detail = successMessage,
+                    Duration = 4000
+                });
+            }
+            else
+            {
+                ErrorResponseDto? errorResult = await response.Content.ReadFromJsonAsync<ErrorResponseDto>();
+                NotificationService.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error,
+                    Summary = "Błąd",
+                    Detail = errorResult?.Message ?? "Nieprawidłowy kod zaproszenia.",
+                    Duration = 4000
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error,
+                Summary = "Błąd połączenia",
+                Detail = "Nie udało się połączyć z serwerem API.",
+                Duration = 4000
+            });
+            Console.WriteLine($"Błąd InviteCode: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 
     public class InviteModel
     {
         public string KodZaproszenia { get; set; } = string.Empty;
+    }
+
+    private class AssignResponseDto
+    {
+        public string Message { get; set; } = string.Empty;
+        public string TutorId { get; set; } = string.Empty;
+    }
+
+    private class ErrorResponseDto
+    {
+        public string Message { get; set; } = string.Empty;
     }
 }
