@@ -1,0 +1,154 @@
+@using Radzen
+@using Radzen.Blazor
+
+<RadzenStack Gap="1rem" Style="width: 100%;">
+    @*  Ustawienia konta korepetytora *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Ustawienia konta korepetytora" Icon="person" @bind-Selected="@isTutorSectionExpanded">
+                <RadzenTemplateForm TItem="TutorAccountSettings" Data="@tutorAccountSettings" Submit="@OnSaveTutorSettings">
+                    <RadzenStack Gap="1rem">
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Imię" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="tutorAccountSettings.Name" Name="TutorName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="TutorName" Text="Imię jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Nazwisko" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="tutorAccountSettings.LastName" Name="TutorLastName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="TutorLastName" Text="Nazwisko jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenStack Gap="0.25rem">
+                            <RadzenFormField Text="Adres e-mail" Variant="Variant.Outlined" Style="width: 100%;">
+                                <RadzenTextBox @bind-Value="tutorAccountSettings.Email" Name="TutorEmail" Style="width: 100%;" />
+                            </RadzenFormField>
+                            <RadzenEmailValidator Component="TutorEmail" Text="Podaj poprawny adres e-mail" Popup="true" Style="position: relative; width: fit-content;" />
+                            <RadzenRequiredValidator Component="TutorEmail" Text="Adres e-mail jest wymagany" Popup="true" Style="position: relative; width: fit-content;" />
+                        </RadzenStack>
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2">
+                            Zmiana hasła
+                        </RadzenText>
+
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenFormField Text="Nowe hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                    <RadzenPassword @bind-Value="tutorAccountSettings.NewPassword" Name="TutorNewPassword" Style="width: 100%;" />
+                                </RadzenFormField>
+                            </RadzenColumn>
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Powtórz nowe hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenPassword @bind-Value="tutorAccountSettings.ConfirmNewPassword" Name="TutorConfirmNewPassword" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenCompareValidator Visible="@(!string.IsNullOrEmpty(tutorAccountSettings.ConfirmNewPassword))"
+                                                            Value="@tutorAccountSettings.NewPassword"
+                                                            Component="TutorConfirmNewPassword"
+                                                            Text="Hasła muszą być identyczne"
+                                                            Popup="true"
+                                                            Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                            <RadzenButton ButtonType="ButtonType.Submit" Text="Zapisz" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+
+    @*  Kod zaproszenia dla rodziców *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Kod zaproszenia" Icon="key" @bind-Selected="@isInviteCodeSectionExpanded">
+                <RadzenStack Gap="1rem">
+                    <RadzenText TextStyle="TextStyle.Caption">
+                        Przekaż ten kod rodzicom, aby mogli przypisać się do Twojego konta.
+                    </RadzenText>
+
+                    <RadzenText TextStyle="TextStyle.H5">
+                        @inviteCodeSettings.InviteCode
+                    </RadzenText>
+                </RadzenStack>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+
+    @* Usuwanie konta *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Usuwanie konta" Icon="delete_forever" @bind-Selected="@isAccountRemovalSectionExpanded">
+                <RadzenTemplateForm TItem="DeleteAccountModel" Data="@deleteAccountModel" Submit="@OnDeleteAccount">
+                    <RadzenStack Gap="1rem">
+                        <RadzenText TextStyle="TextStyle.Caption">
+                            Aby trwale usunąć konto, potwierdź operację swoim hasłem.
+                        </RadzenText>
+
+                        <RadzenStack Gap="0.25rem">
+                            <RadzenFormField Text="Potwierdź hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                <RadzenPassword @bind-Value="deleteAccountModel.Password" Name="DeleteAccountPassword" Style="width: 100%;" />
+                            </RadzenFormField>
+                            <RadzenRequiredValidator Component="DeleteAccountPassword" Text="Hasło jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                        </RadzenStack>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                            <RadzenButton ButtonType="ButtonType.Submit" Text="Usuń konto" ButtonStyle="ButtonStyle.Danger" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+</RadzenStack>
+
+@code {
+    private TutorAccountSettings tutorAccountSettings = new();
+    private InviteCodeSettings inviteCodeSettings = new();
+    private DeleteAccountModel deleteAccountModel = new();
+    private bool isTutorSectionExpanded = false;
+    private bool isInviteCodeSectionExpanded = false;
+    private bool isAccountRemovalSectionExpanded = false;
+
+    private Task OnSaveTutorSettings(TutorAccountSettings model)
+    {
+        // TODO: Implementacja zapisu ustawień konta korepetytora po stronie backendu
+        return Task.CompletedTask;
+    }
+
+    private Task OnDeleteAccount(DeleteAccountModel model)
+    {
+        // TODO: Implementacja usuwania konta korepetytora po stronie backendu
+        return Task.CompletedTask;
+    }
+
+    public class TutorAccountSettings
+    {
+        public string Name { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string NewPassword { get; set; } = string.Empty;
+        public string ConfirmNewPassword { get; set; } = string.Empty;
+    }
+
+    public class InviteCodeSettings
+    {
+        public string InviteCode { get; set; } = "482913";
+    }
+
+    public class DeleteAccountModel
+    {
+        public string Password { get; set; } = string.Empty;
+    }
+}

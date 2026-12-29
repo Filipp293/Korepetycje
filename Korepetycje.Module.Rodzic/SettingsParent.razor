@@ -1,13 +1,265 @@
-﻿@using Radzen.Blazor
-@using Radzen
-<RadzenAccordion Multiple="true">
-    <Items>
-        <RadzenAccordionItem Text="Ustawienia konta dziecka" Icon="settings">
-            
-        </RadzenAccordionItem>
-    </Items>
-</RadzenAccordion>
+﻿@using Radzen
+@using Radzen.Blazor
+
+<RadzenStack Gap="1rem" Style="width: 100%;">
+   
+
+    @* Sekcja 2: Ustawienia konta rodzica *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Ustawienia konta rodzica" Icon="person" @bind-Selected="@isParentSectionExpanded">
+                <RadzenTemplateForm TItem="ParentAccountSettings" Data="@parentAccountSettings" Submit="@OnSaveParentSettings">
+                    <RadzenStack Gap="1.25rem" Class="rz-p-2">
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Imię" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="parentAccountSettings.Name" Name="ParentName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="ParentName" Text="Imię jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Nazwisko" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="parentAccountSettings.LastName" Name="ParentLastName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="ParentLastName" Text="Nazwisko jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenStack Gap="0.25rem">
+                            <RadzenFormField Text="Adres e-mail" Variant="Variant.Outlined" Style="width: 100%;">
+                                <RadzenTextBox @bind-Value="parentAccountSettings.Email" Name="ParentEmail" Style="width: 100%;" />
+                            </RadzenFormField>
+                            <RadzenEmailValidator Component="ParentEmail" Text="Podaj poprawny adres e-mail" Popup="true" Style="position: relative; width: fit-content;" />
+                            <RadzenRequiredValidator Component="ParentEmail" Text="Adres e-mail jest wymagany" Popup="true" Style="position: relative; width: fit-content;" />
+                        </RadzenStack>
+
+                        <RadzenText TextStyle="TextStyle.Subtitle2">
+                            Zmiana hasła
+                        </RadzenText>
+
+                        
+
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenFormField Text="Nowe hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                    <RadzenPassword @bind-Value="parentAccountSettings.NewPassword" Name="ParentNewPassword" Style="width: 100%;" />
+                                </RadzenFormField>
+                            </RadzenColumn>
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Powtórz nowe hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenPassword @bind-Value="parentAccountSettings.ConfirmNewPassword" Name="ParentConfirmNewPassword" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenCompareValidator Visible="@(!string.IsNullOrEmpty(parentAccountSettings.ConfirmNewPassword))"
+                                                            Value="@parentAccountSettings.NewPassword"
+                                                            Component="ParentConfirmNewPassword"
+                                                            Text="Hasła muszą być identyczne"
+                                                            Popup="true"
+                                                            Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                            <RadzenButton ButtonType="ButtonType.Submit" Text="Zapisz" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+    @* Sekcja 1: Ustawienia konta dziecka  *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Ustawienia konta dziecka" Icon="child_care" @bind-Selected="@isChildSectionExpanded">
+                <RadzenTemplateForm TItem="ChildAccountSettings" Data="@childAccountSettings" Submit="@OnSaveChildSettings">
+                    <RadzenStack Gap="1.25rem" Class="rz-p-2">
+                        @* Przełącznik aktywności subkonta dziecka *@
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+                            <RadzenStack Gap="0.15rem">
+                                <RadzenText TextStyle="TextStyle.Subtitle2">Konto dziecka aktywne</RadzenText>
+                                <RadzenText TextStyle="TextStyle.Caption">
+                                    Włącz, aby odblokować dane logowania do subkonta dziecka.
+                                </RadzenText>
+                            </RadzenStack>
+                            <RadzenSwitch @bind-Value="childAccountSettings.IsAccountEnabled"
+                                          Name="IsChildAccountEnabled"
+                                          Change="@OnToggleChildAccount" />
+                        </RadzenStack>
+
+                        @* Podstawowe dane dziecka *@
+                        <RadzenRow Gap="1rem">
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Imię" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="childAccountSettings.Name" Name="ChildName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="ChildName" Text="Imię dziecka jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                            <RadzenColumn Size="12" SizeMD="6">
+                                <RadzenStack Gap="0.25rem">
+                                    <RadzenFormField Text="Nazwisko" Variant="Variant.Outlined" Style="width: 100%;">
+                                        <RadzenTextBox @bind-Value="childAccountSettings.LastName" Name="ChildLastName" Style="width: 100%;" />
+                                    </RadzenFormField>
+                                    <RadzenRequiredValidator Component="ChildLastName" Text="Nazwisko dziecka jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                                </RadzenStack>
+                            </RadzenColumn>
+                        </RadzenRow>
+
+                        <RadzenFormField Text="Klasa" Variant="Variant.Outlined" Style="width: 100%;">
+                            <RadzenTextBox @bind-Value="childAccountSettings.Class" Name="ChildClass" Style="width: 100%;" />
+                        </RadzenFormField>
+
+                        <RadzenFormField Text="Opis" Variant="Variant.Outlined" Style="width: 100%;">
+                            <RadzenTextArea @bind-Value="childAccountSettings.Description" Name="ChildDescription" Rows="3" Style="width: 100%;" />
+                        </RadzenFormField>
+
+                        @* Zagnieżdżona sekcja logowania dziecka *@
+                        <RadzenAccordion Multiple="true" Style="width: 100%;">
+                            <Items>
+                                <RadzenAccordionItem Text="Dane logowania konta dziecka"
+                                                     Icon="key"
+                                                     Disabled="@(!childAccountSettings.IsAccountEnabled)"
+                                                     @bind-Selected="@isChildCredentialsExpanded">
+                                    <RadzenStack Gap="1rem" Class="rz-p-2">
+                                        <RadzenStack Gap="0.25rem">
+                                            <RadzenFormField Text="Login dziecka" Variant="Variant.Outlined" Style="width: 100%;">
+                                                <RadzenTextBox @bind-Value="childAccountSettings.Login"
+                                                               Name="ChildLogin"
+                                                               Disabled="@(!childAccountSettings.IsAccountEnabled)"
+                                                               Style="width: 100%;" />
+                                            </RadzenFormField>
+                                            <RadzenEmailValidator Component="ChildLogin"
+                                                                  Visible="@childAccountSettings.IsAccountEnabled"
+                                                                  Text="Login musi mieć format ze znakiem @@ (np. nazwa@domena)"
+                                                                  Popup="true"
+                                                                  Style="position: relative; width: fit-content;" />
+                                            <RadzenRequiredValidator Component="ChildLogin"
+                                                                     Visible="@childAccountSettings.IsAccountEnabled"
+                                                                     Text="Login dziecka jest wymagany"
+                                                                     Popup="true"
+                                                                     Style="position: relative; width: fit-content;" />
+                                        </RadzenStack>
+
+                                        <RadzenStack Gap="0.25rem">
+                                            <RadzenFormField Text="Hasło dziecka" Variant="Variant.Outlined" Style="width: 100%;">
+                                                <RadzenPassword @bind-Value="childAccountSettings.Password"
+                                                                Name="ChildPassword"
+                                                                Disabled="@(!childAccountSettings.IsAccountEnabled)"
+                                                                Style="width: 100%;" />
+                                            </RadzenFormField>
+                                            <RadzenRequiredValidator Component="ChildPassword"
+                                                                     Visible="@childAccountSettings.IsAccountEnabled"
+                                                                     Text="Hasło dziecka jest wymagane"
+                                                                     Popup="true"
+                                                                     Style="position: relative; width: fit-content;" />
+                                        </RadzenStack>
+                                    </RadzenStack>
+                                </RadzenAccordionItem>
+                            </Items>
+                        </RadzenAccordion>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                            <RadzenButton ButtonType="ButtonType.Submit" Text="Zapisz" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+
+    @* Sekcja 3: Usuwanie konta *@
+    <RadzenAccordion Multiple="true" Style="width: 100%;">
+        <Items>
+            <RadzenAccordionItem Text="Usuwanie konta" Icon="delete_forever" @bind-Selected="@isAccountRemovalSectionExpanded">
+                <RadzenTemplateForm TItem="DeleteAccountModel" Data="@deleteAccountModel" Submit="@OnDeleteAccount">
+                    <RadzenStack Gap="1rem">
+                        <RadzenText TextStyle="TextStyle.Caption">
+                            Aby trwale usunąć konto, wszystkie lekcje muszą być rozliczone. Potwierdź operację swoim hasłem.
+                        </RadzenText>
+
+                        <RadzenStack Gap="0.25rem">
+                            <RadzenFormField Text="Potwierdź hasło" Variant="Variant.Outlined" Style="width: 100%;">
+                                <RadzenPassword @bind-Value="deleteAccountModel.Password" Name="DeleteAccountPassword" Style="width: 100%;" />
+                            </RadzenFormField>
+                            <RadzenRequiredValidator Component="DeleteAccountPassword" Text="Hasło jest wymagane" Popup="true" Style="position: relative; width: fit-content;" />
+                        </RadzenStack>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                            <RadzenButton ButtonType="ButtonType.Submit" Text="Usuń konto" ButtonStyle="ButtonStyle.Danger" />
+                        </RadzenStack>
+                    </RadzenStack>
+                </RadzenTemplateForm>
+            </RadzenAccordionItem>
+        </Items>
+    </RadzenAccordion>
+</RadzenStack>
 
 @code {
-    
+    private ChildAccountSettings childAccountSettings = new();
+    private ParentAccountSettings parentAccountSettings = new();
+    private DeleteAccountModel deleteAccountModel = new();
+    private bool isChildSectionExpanded = false;
+    private bool isParentSectionExpanded = false;
+    private bool isChildCredentialsExpanded = false;
+    private bool isAccountRemovalSectionExpanded = false;
+
+    private void OnToggleChildAccount(bool isEnabled)
+    {
+        if (!isEnabled)
+        {
+            isChildCredentialsExpanded = false;
+        }
+
+        // TODO: Podpięcie włączania/wyłączania subkonta dziecka do backendu
+    }
+
+    private Task OnSaveChildSettings(ChildAccountSettings model)
+    {
+        // TODO: Implementacja zapisu ustawień konta dziecka po stronie backendu
+        return Task.CompletedTask;
+    }
+
+    private Task OnSaveParentSettings(ParentAccountSettings model)
+    {
+        // TODO: Implementacja zapisu ustawień konta rodzica po stronie backendu
+        return Task.CompletedTask;
+    }
+
+    private Task OnDeleteAccount(DeleteAccountModel model)
+    {
+        // TODO: Implementacja usuwania konta rodzica po stronie backendu (sprawdzenie rozliczenia wszystkich lekcji)
+        return Task.CompletedTask;
+    }
+
+    public class ChildAccountSettings
+    {
+        public bool IsAccountEnabled { get; set; } = false;
+        public string Name { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Class { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Login { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class ParentAccountSettings
+    {
+        public string Name { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string CurrentPassword { get; set; } = string.Empty;
+        public string NewPassword { get; set; } = string.Empty;
+        public string ConfirmNewPassword { get; set; } = string.Empty;
+    }
+
+    public class DeleteAccountModel
+    {
+        public string Password { get; set; } = string.Empty;
+    }
 }
